@@ -2,7 +2,7 @@
 
 Your household's own server for [Restock](https://github.com/d-plenty/Restock), the local-first price tracker for Australian supermarkets, bottle shops and chemists. Run it at home on a NAS, a home server, an old laptop, a Raspberry Pi or inside Home Assistant. Your phones sync through it at home and away. It runs your shopping list with Home Assistant around the clock and keeps your household's history. Its web page looks after the phones, the data and the server's settings (and **Server admin** on an admin phone does the basics on the go). It can also keep each phone's backup, so a lost phone can be put back.
 
-**Works with Restock 0.14.0 to 0.20.1** on your phones (Android, iPhone and iPad).
+**Works with Restock 0.14.0 to 0.20.2** on your phones (Android, iPhone and iPad).
 
 > **Update every phone to Restock 0.14.0 or newer first.** From server 0.15.0, a phone on an older version is turned away with "Update Restock on this phone to 0.14.0 or newer to keep syncing". It keeps everything it has and works on its own until it's updated. The server's **Phones and admins** page lists any phone that needs updating.
 
@@ -212,7 +212,7 @@ Nothing here deletes your shopping list, your pantry, the newest price of each p
 
 ## What each phone shares
 
-Each phone chooses, in **Your server → What this phone shares**: **Groceries** (pantry, Shopping list and General list, on by default), **Bottle shop** and **Chemist** (off: everyone on the server would see what you buy there), **Receipts** (off) and **Loyalty cards** (on unless you turn them off, from Restock 0.20.0; gift cards never leave the phone). **Settings → Sync → Resync…** on the phone changes any of them later. What a phone doesn't share never leaves it. The server also checks: it takes from each phone only what that phone says it shares.
+Each phone chooses, in **Your server → What this phone shares**: **Groceries** (pantry, Shopping list and General list, on by default), **Bottle shop** and **Chemist** (off: everyone on the server would see what you buy there), **Receipts** (off) and **Loyalty cards** (on unless you turn them off, from Restock 0.20.0) and **Gift cards** (off, a switch of their own from Restock 0.20.2: with it on they travel as loyalty cards do, in the phone's sealed file, and the server's database keeps only each one's name, "Gift card: …", and expiry date, never its number, PIN or balance). **Settings → Sync → Resync…** on the phone changes any of them later. What a phone doesn't share never leaves it. The server also checks: it takes from each phone only what that phone says it shares.
 
 Turning something off stops sending it; what it already shared stays on the server, unless you tick **Also take what this phone shared off the server**, which deletes that phone's own shared things for that tab (other people's stay). Prices and product details found at the shops stay for the household: they're about the shops, not about you.
 
