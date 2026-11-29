@@ -777,7 +777,7 @@ export function makeData(R) {
     let rows;
     if (table === 'prices') {
       rows = db()
-        .prepare(`SELECT id, product_id, date, price, was_price, is_special, member_only, promo, source FROM prices WHERE id > ? AND source <> 'demo' AND ${NOT_COSTCO} ORDER BY id LIMIT ?`)
+        .prepare(`SELECT id, product_id, date, price, was_price, is_special, member_only, promo, source, online_price FROM prices WHERE id > ? AND source <> 'demo' AND ${NOT_COSTCO} ORDER BY id LIMIT ?`)
         .all(after, NEVER_SHOP, limit);
     } else {
       rows = db()
