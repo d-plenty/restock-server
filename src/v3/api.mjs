@@ -310,8 +310,42 @@ export async function makeV3(R) {
       R.st.saveSoon();
     }
   }
+  // ---------- 0.20.1: Beta testing features, for the household ----------
+  // Restock 0.20.1 keeps custom tabs and every shop besides Coles, Woolworths and Aldi behind one
+  // switch (Settings → Advanced on a phone). The server's switch is the household's `beta` row
+  // (household_settings, written through the triggers like ha:phone, so it goes out in the server's
+  // file): on, every phone joined here has them on and can't turn them off. It also counts as on
+  // while the household's rows hold one (a tab switched on, another shop picked), from phones of
+  // any version, and can't be turned off until those are removed.
+  const CORE_SHOPS = ['coles', 'woolworths', 'aldi'];
+  const rowJson = (v) => {
+    try {
+      return JSON.parse(v);
+    } catch {
+      return undefined;
+    }
+  };
+  function betaRow() {
+    const db = merger.raw();
+    if (!db) return false;
+    const r = db.prepare("SELECT v FROM household_settings WHERE k = 'beta'").get();
+    return !!r && rowJson(r.v) === true;
+  }
+  function betaInUse() {
+    const db = merger.raw();
+    if (!db) return false;
+    for (const r of db.prepare("SELECT k, v FROM household_settings WHERE k LIKE 'tab:%' OR k LIKE 'shop:%'").all()) {
+      const v = rowJson(r.v);
+      if (r.k.startsWith('tab:')) {
+        if (v === true) return true;
+      } else if (!CORE_SHOPS.includes(r.k.slice(5)) && v && typeof v === 'object' && v.on === true && v.removed !== true) return true;
+    }
+    return false;
+  }
   function settingsView() {
     return {
+      beta: betaRow() || betaInUse(),
+      betaInUse: betaInUse(),
       name: S.house.name,
       keepMonths: house.keepMonths(),
       autoDelete: house.keepMonths(),
@@ -387,6 +421,14 @@ export async function makeV3(R) {
       if (typeof b.updateCheck !== 'boolean') throw new HttpError(400, 'updateCheck', 'Turn the update check on or off.');
       out.updateCheck = b.updateCheck;
     }
+    if (b.beta !== undefined) {
+      if (typeof b.beta !== 'boolean') throw new HttpError(400, 'beta', 'Turn Beta testing features on or off.');
+      if (!merger.raw()) throw new HttpError(409, 'beta', 'The household isn’t set up yet.');
+      if (!b.beta && betaInUse()) {
+        throw new HttpError(409, 'beta-in-use', 'This stays on while the household uses custom tabs or shops besides Coles, Woolworths and Aldi. Remove them on a phone first.');
+      }
+      out.beta = b.beta;
+    }
     return out;
   }
   function applyMoreSettings(o, actor) {
@@ -419,6 +461,10 @@ export async function makeV3(R) {
     if (o.updateCheck !== undefined) {
       S.settings.updateCheck = o.updateCheck;
       if (o.updateCheck) void checkUpdates(true);
+    }
+    if (o.beta !== undefined && o.beta !== betaRow()) {
+      merger.raw().prepare('INSERT OR REPLACE INTO household_settings (k, v) VALUES (?, ?)').run('beta', JSON.stringify(o.beta));
+      R.note(o.beta ? 'beta-on' : 'beta-off', { by: actor.by });
     }
   }
 
