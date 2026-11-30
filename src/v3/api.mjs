@@ -254,7 +254,7 @@ export async function makeV3(R) {
     }
   }
   /**
-   * 0.18.3: Server settings and Data, from the web page or an admin phone (Settings → Sync → Server
+   * 0.18.3: Server settings and Data, from the web page or an admin phone (Settings → Household sync → Server
    * admin). `kind` 'passphrase' is needWeb's: on the web page, signed in with the passphrase (or an
    * admin phone's sign-in for reading); a phone must be an admin and send sealed.
    */
@@ -764,7 +764,7 @@ export async function makeV3(R) {
     // From here on: the house.
     needMode('v3');
 
-    // 0.18.0: a phone asks what it is on this server (an admin sees Phones and tablets in Settings → Sync).
+    // 0.18.0: a phone asks what it is on this server (an admin sees Phones and tablets in Settings → Household sync).
     if (path === '/api/v3/me' && method === 'GET') {
       needPhone(actor);
       const admin = actor.dev.role === 'admin';
@@ -915,7 +915,7 @@ export async function makeV3(R) {
         if (label !== undefined) R.note('phone-renamed', { by: actor.by, device, label });
         return sealedAnswer(actor, 200, { device, label: d.label ?? d.name, role: d.role === 'admin' ? 'admin' : 'user' }, req, res);
       }
-      // An admin phone takes itself off with Leave (Settings → Sync), not here.
+      // An admin phone takes itself off with Leave (Settings → Household sync), not here.
       if (fromPhone && device === actor.device) throw new HttpError(403, 'forbidden', 'To take this phone off, use Leave this server.');
       if (d.role === 'admin') needNotLastAdmin(device);
       if (!fromPhone) needConfirm(actor, body.length ? input() : null, ip, 'remove-phone');
@@ -1286,8 +1286,8 @@ export async function makeV3(R) {
       R.failed(ip, 'invite');
       throw new HttpError(401, 'invite', "That code isn't from this server. Ask an admin to make a new one.");
     }
-    if (inv.used) throw new HttpError(410, 'used', 'That code was already used: each one adds one phone. Ask an admin to make a new one (Settings → Sync → Server admin → Add a phone or tablet).');
-    if (inv.expires < now()) throw new HttpError(410, 'expired', inv.forExport ? 'The code in that file has run out (it lasts a day). Ask an admin for a new one (Settings → Sync → Server admin → Add a phone or tablet).' : 'That code has expired (they last 10 minutes). Ask an admin to make a new one (Settings → Sync → Server admin → Add a phone or tablet).');
+    if (inv.used) throw new HttpError(410, 'used', 'That code was already used: each one adds one phone. Ask an admin to make a new one (Settings → Household sync → Server admin → Add a phone or tablet).');
+    if (inv.expires < now()) throw new HttpError(410, 'expired', inv.forExport ? 'The code in that file has run out (it lasts a day). Ask an admin for a new one (Settings → Household sync → Server admin → Add a phone or tablet).' : 'That code has expired (they last 10 minutes). Ask an admin to make a new one (Settings → Household sync → Server admin → Add a phone or tablet).');
     const myPub = p256Str(b.myPub);
     if (!myPub) throw new HttpError(400, 'myPub', "The phone's household key isn't a P-256 public key.");
     taken();

@@ -1,7 +1,7 @@
 // 0.18.3: a yes on an admin phone, like two-factor. Signing in to the web page with the passphrase,
 // and each risky change made there (how long data is kept, deleting data, the recovery key, the
 // passphrase or user name, moving and erasing), waits for an admin phone to say yes. The browser shows
-// a two-digit number; the admin phone (Restock → Settings → Sync → Server admin, or the sheet that
+// a two-digit number; the admin phone (Restock → Settings → Household sync → Server admin, or the sheet that
 // opens when Restock does) shows the same number, which browser asks and from where, with "Yes, it's
 // me" and "No, block it". Every admin phone lost: the recovery key says yes instead.
 //

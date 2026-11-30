@@ -4,14 +4,14 @@ Your household's own server for [Restock](https://github.com/d-plenty/Restock), 
 
 The server is optional: everything works on a phone with no signal or with the server off.
 
-Works with Restock 0.20.0 to 0.20.3 on the phones. A phone on an older version is asked to update first; it keeps everything it has.
+Works with Restock 0.20.0 to 0.21.0 on the phones. A phone on an older version is asked to update first; it keeps everything it has.
 
 ## Set it up
 
 1. In the app's **Configuration** tab, set **password** to something only you know, then **Save**. It's only used until you choose a passphrase on the web page.
 2. **Start** the app, then **Open web UI** (or go to `http://<your Home Assistant's address>:8787`).
 3. Log in with `admin` and that password, choose a passphrase, then **Set up this server** with your house's name.
-4. Sign in, open **Phones and admins → Add a phone or tablet**, and on each phone: **Join a home server** on Restock's first screen, or **Settings → Sync → Join your server** on one already set up. Scan the code.
+4. Sign in, open **Phones and admins → Add a phone or tablet**, and on each phone: **Join a home server** on Restock's first screen, or **Settings → Household sync → Join your server** on one already set up. Scan the code.
 
 The first login with the starting password only works from your home network or Tailscale.
 
@@ -19,7 +19,7 @@ The first login with the starting password only works from your home network or 
 
 The web page looks after the server; the shopping list, the pantry and the shops are on the phones. It has **Phones and admins** (add, rename, remove, make admin, each phone's backup, and Activity), **Data** (spending, price history, exports, deleting, and how long data is kept) and **Server settings** (Household, Addresses, Sign-in and security, Home Assistant, This browser, Updates and moving).
 
-An **admin phone** can do the everyday parts too, in Restock: **Settings → Sync → Restock server → Server admin**. Once there's an admin phone, sensitive changes on the web page also need a yes on it.
+An **admin phone** can do the everyday parts too, in Restock: **Settings → Household sync → Restock server → Server admin**. Once there's an admin phone, sensitive changes on the web page also need a yes on it.
 
 ## Updating
 

@@ -33,7 +33,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const VERSION = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8')).version;
 /** 0.15.0: what a server still keeping a 0.9.3 household (v2) says, on every request and at start. */
 export const OLD_HOUSEHOLD =
-  'This server still keeps a household from Restock 0.9.3, which this version no longer does. Run restock-server 0.14.1 once, hand the household to it from the owner phone (Settings, Sync and backups, Your Restock server), then update to this version.';
+  'This server still keeps a household from Restock 0.9.3, which this version no longer does. Run restock-server 0.14.1 once, hand the household to it from the owner phone (Settings, Household sync, Your Restock server), then update to this version.';
 const PUBLIC = resolve(HERE, '..', 'public');
 
 const MIN = 60_000;
