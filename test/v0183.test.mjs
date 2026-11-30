@@ -26,8 +26,8 @@ async function sealed(t, p, method, path, obj) {
   return { status: r.status, body: out };
 }
 
-/** A house with an admin phone on 0.18.3 (it can say yes). */
-async function withAdmin(app = '0.18.3') {
+/** A house with an admin phone (it can say yes; 0.20.3: every phone a server takes is new enough to). */
+async function withAdmin(app = '0.20.0') {
   const t = await house();
   const a = await addPhone(t, "Declan's Pixel");
   a.headers['X-Restock-App'] = app;
@@ -199,8 +199,10 @@ describe('0.18.3: a yes on an admin phone', () => {
     assert.equal((await w2.signInStatus(l2.approve.id)).body.status, 'yes');
   });
 
-  test('no admin phone on 0.18.3 yet: the passphrase alone, as before', async () => {
-    const { t } = await withAdmin('0.18.2');
+  test("an admin phone that hasn't said its version yet can't be asked: the passphrase alone", async () => {
+    const t = await house();
+    const a = await addPhone(t, 'Not opened yet');
+    assert.equal((await t.web.req('PATCH', '/api/v3/phones/' + a.device, { json: { role: 'admin' } })).status, 200);
     const l = await t.web3().login('admin', PASS, ITER);
     assert.ok(l.gift, 'signed in straight away');
   });
@@ -224,7 +226,7 @@ describe('0.18.3: a yes on an admin phone', () => {
   test('a user phone sees no requests and can\'t answer; only an admin phone signs a browser in', async () => {
     const { t } = await withAdmin();
     const u = await addPhone(t, 'Kitchen iPad');
-    u.headers['X-Restock-App'] = '0.18.3';
+    u.headers['X-Restock-App'] = '0.20.0';
     assert.deepEqual((await sealed(t, u, 'GET', '/api/v3/approvals')).body, { approvals: [] });
     assert.equal((await sealed(t, u, 'POST', '/api/v3/approvals/' + 'x'.repeat(24), { yes: true })).status, 403);
     const e = core.newEcdhKey();
@@ -270,7 +272,7 @@ describe('0.18.3: Server admin from an admin phone', () => {
   test('Oldest Restock that can join: older phones are told to update, and new ones turned away', async () => {
     const { t, a } = await withAdmin();
     const old = await addPhone(t, 'Old');
-    old.headers['X-Restock-App'] = '0.18.0';
+    old.headers['X-Restock-App'] = '0.20.0';
     assert.equal((await old.get('/api/v3/files')).status, 200);
     assert.equal((await sealed(t, a, 'PUT', '/api/v3/settings', { minApp: '9.0.0' })).status, 400);
     const v = (await sealed(t, a, 'GET', '/api/v3/settings')).body.version;

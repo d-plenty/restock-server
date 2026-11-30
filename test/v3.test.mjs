@@ -706,21 +706,21 @@ describe('taken back, brought in, and the pages', () => {
   });
 });
 
-describe('0.15.0: phones older than 0.14.0 are told to update', () => {
+describe('phones older than 0.20.0 are told to update (0.20.3; it was 0.14.0)', () => {
   const summary = (version) => ({ v: 1, version });
   test('a phone that says it is too old is turned away with words to show; its own file is still taken', async () => {
     const t = await house();
     try {
       const p = await addPhone(t, 'Old');
-      p.headers['X-Restock-App'] = '0.13.1';
+      p.headers['X-Restock-App'] = '0.19.0';
       const r = await p.get('/api/v3/files');
       assert.equal(r.status, 403);
       assert.equal(r.body.error, 'old-app');
-      assert.match(r.body.message, /Update Restock on this phone to 0\.14\.0 or newer/);
-      assert.equal((await p.putOwn(p.file([], { summary: summary('0.13.1') }))).status, 200);
-      p.headers['X-Restock-App'] = '0.14.0';
+      assert.match(r.body.message, /Update Restock on this phone to 0\.20\.0 or newer/);
+      assert.equal((await p.putOwn(p.file([], { summary: summary('0.19.0') }))).status, 200);
+      p.headers['X-Restock-App'] = '0.20.0';
       assert.equal((await p.get('/api/v3/files')).status, 200);
-      p.headers['X-Restock-App'] = '0.15.0';
+      p.headers['X-Restock-App'] = '0.20.3';
       assert.equal((await p.get('/api/v3/files')).status, 200);
     } finally {
       await stop(t);
@@ -732,13 +732,13 @@ describe('0.15.0: phones older than 0.14.0 are told to update', () => {
     try {
       const p = await addPhone(t, 'Updated later');
       assert.equal((await p.get('/api/v3/files')).status, 200, 'no summary yet: not judged');
-      assert.equal((await p.putOwn(p.file([], { summary: summary('0.13.1') }))).status, 200);
+      assert.equal((await p.putOwn(p.file([], { summary: summary('0.19.0') }))).status, 200);
       await t.settle();
       assert.equal((await p.get('/api/v3/files')).status, 403);
       const phones = (await t.web.get('/api/v3/phones')).body.phones;
       assert.equal(phones.find((x) => x.device === p.device).tooOld, true);
-      // Updated to 0.14.x (which doesn't say its version): its own file goes in with the new summary.
-      assert.equal((await p.putOwn(p.file([], { summary: summary('0.14.1') }))).status, 200);
+      // Updated to a newer one (which doesn't say its version): its own file goes in with the new summary.
+      assert.equal((await p.putOwn(p.file([], { summary: summary('0.20.1') }))).status, 200);
       await t.settle();
       assert.equal((await p.get('/api/v3/files')).status, 200);
       assert.equal((await t.web.get('/api/v3/phones')).body.phones.find((x) => x.device === p.device).tooOld, false);

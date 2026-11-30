@@ -2,9 +2,9 @@
 
 Your household's own server for [Restock](https://github.com/d-plenty/Restock), the local-first price tracker for Australian supermarkets, bottle shops and chemists. Run it at home on a NAS, a home server, an old laptop, a Raspberry Pi or inside Home Assistant. Your phones sync through it at home and away. It runs your shopping list with Home Assistant around the clock and keeps your household's history. Its web page looks after the phones, the data and the server's settings (and **Server admin** on an admin phone does the basics on the go). It can also keep each phone's backup, so a lost phone can be put back.
 
-**Works with Restock 0.14.0 to 0.20.2** on your phones (Android, iPhone and iPad).
+**Works with Restock 0.20.0 to 0.20.3** on your phones (Android, iPhone and iPad).
 
-> **Update every phone to Restock 0.14.0 or newer first.** From server 0.15.0, a phone on an older version is turned away with "Update Restock on this phone to 0.14.0 or newer to keep syncing". It keeps everything it has and works on its own until it's updated. The server's **Phones and admins** page lists any phone that needs updating.
+> **Update every phone to Restock 0.20.0 or newer first.** From server 0.20.3, a phone on an older version is turned away with "Update Restock on this phone to 0.20.0 or newer to keep syncing" (it was 0.14.0). It keeps everything it has and works on its own until it's updated. The server's **Phones and admins** page lists any phone that needs updating.
 
 > **Local first, always.** Every phone keeps its own full copy of what it shares. Your list, pantry and receipts work with no signal and with the server off; changes go up at the next sync. Only searching the shops needs the internet. **The server is optional:** a phone never needs it to work.
 
@@ -32,7 +32,7 @@ The pictures on this page use sample data.
 - [Sign in with a phone](#sign-in-with-a-phone)
 - [At home and away](#at-home-and-away)
 - [Backups](#backups), [the recovery key](#the-recovery-key), [forgot your passphrase?](#forgot-your-passphrase) and [recovering deleted files](#recovering-deleted-files)
-- [Updating](#updating) (0.19.0 needs Restock 0.14.0 or newer on every phone) and [a household made on phones](#a-household-made-on-phones)
+- [Updating](#updating) (0.20.3 needs Restock 0.20.0 or newer on every phone) and [a household made on phones](#a-household-made-on-phones)
 - [What the server can read](#what-the-server-can-read)
 - [Settings](#settings) and [what's in the data volume](#whats-in-the-data-volume)
 - [Problems?](#problems)
@@ -216,7 +216,7 @@ Each phone chooses, in **Your server → What this phone shares**: **Groceries**
 
 Turning something off stops sending it; what it already shared stays on the server, unless you tick **Also take what this phone shared off the server**, which deletes that phone's own shared things for that tab (other people's stay). Prices and product details found at the shops stay for the household: they're about the shops, not about you.
 
-**Beta testing features (0.20.1).** Restock 0.20.1 keeps custom tabs (Bottle shop, Chemist, Baby, Pets and your own) and every shop besides Coles, Woolworths and Aldi behind one switch on each phone, off on a new phone. **Server settings → Household → Beta testing features** turns it on for every phone joined to the server at once (an admin phone can too, in Server admin → Basic settings), and while it's on, phones can't turn it off. It counts as on, and can't be turned off, while the household already uses a custom tab or another shop; remove those on a phone first. Phones before 0.20.1 take no notice of it.
+**Extra shops and tabs (called Beta testing features before 0.20.3).** Restock keeps custom tabs (Bottle shop, Chemist, Baby, Pets and your own) and every shop besides Coles, Woolworths and Aldi behind one switch on each phone, off on a new phone. **Server settings → Household → Extra shops and tabs** turns it on for every phone joined to the server at once (an admin phone can too, in Server admin → Basic settings), and while it's on, phones can't turn it off. It counts as on, and can't be turned off, while the household already uses a custom tab or another shop; remove those on a phone first. Copies of Restock from Google Play and the App Store don't have the switch and take no notice of it.
 
 **What searches found.** A phone also sends what its searches and scans turned up: the product, the shop, its price that day, its barcode and whether it was in stock, whether or not it was added to anything. It's history about the shops, kept with the prices deleted with them by Delete some and How long data is kept, and never sent on anywhere. It's never used as a current price.
 

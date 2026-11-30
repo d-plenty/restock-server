@@ -310,7 +310,7 @@ export async function makeV3(R) {
       R.st.saveSoon();
     }
   }
-  // ---------- 0.20.1: Beta testing features, for the household ----------
+  // ---------- 0.20.1: Extra shops and tabs, for the household ----------
   // Restock 0.20.1 keeps custom tabs and every shop besides Coles, Woolworths and Aldi behind one
   // switch (Settings → Advanced on a phone). The server's switch is the household's `beta` row
   // (household_settings, written through the triggers like ha:phone, so it goes out in the server's
@@ -422,7 +422,7 @@ export async function makeV3(R) {
       out.updateCheck = b.updateCheck;
     }
     if (b.beta !== undefined) {
-      if (typeof b.beta !== 'boolean') throw new HttpError(400, 'beta', 'Turn Beta testing features on or off.');
+      if (typeof b.beta !== 'boolean') throw new HttpError(400, 'beta', 'Turn Extra shops and tabs on or off.');
       if (!merger.raw()) throw new HttpError(409, 'beta', 'The household isn’t set up yet.');
       if (!b.beta && betaInUse()) {
         throw new HttpError(409, 'beta-in-use', 'This stays on while the household uses custom tabs or shops besides Coles, Woolworths and Aldi. Remove them on a phone first.');

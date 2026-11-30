@@ -1,4 +1,4 @@
-// 0.20.1: Beta testing features for the household. Server settings has one switch: on, the
+// 0.20.1: Extra shops and tabs for the household. Server settings has one switch: on, the
 // household's `beta` row is true (a phone on 0.20.1 turns its own switch on and can't turn it off).
 // It counts as on, and can't be turned off, while the household uses a custom tab or a shop besides
 // Coles, Woolworths and Aldi (rows any version of the phone writes).
@@ -6,7 +6,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { house, addPhone, ent, rows, SHARE_PANTRY } from './helpers.mjs';
 
-describe('0.20.1: Beta testing features on the server', () => {
+describe('0.20.1: Extra shops and tabs on the server', () => {
   test('off to start with; turned on, the beta row goes to the phones; off again', async () => {
     const t = await house();
     const a = await addPhone(t, 'A');

@@ -131,7 +131,7 @@ describe('0.18.4: phone backups', () => {
   test('changing the passphrase brings the backup key along (from the web page and from an admin phone)', async () => {
     const t = await house();
     const a = await addPhone(t, "Declan's iPhone");
-    a.headers['X-Restock-App'] = '0.18.4';
+    a.headers['X-Restock-App'] = '0.20.0';
     assert.equal((await t.web.req('PATCH', '/api/v3/phones/' + a.device, { json: { role: 'admin' } })).status, 200);
     await backupsOn(t);
     const ch = (await sealed(t, a, 'GET', '/api/v3/confirm/challenge')).body;
