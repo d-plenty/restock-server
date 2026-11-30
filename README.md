@@ -2,7 +2,7 @@
 
 Your household's own server for [Restock](https://github.com/d-plenty/Restock), the local-first price tracker for Australian supermarkets, bottle shops and chemists. Run it at home on a NAS, a home server, an old laptop, a Raspberry Pi or inside Home Assistant. Your phones sync through it at home and away. It runs your shopping list with Home Assistant around the clock and keeps your household's history. Its web page looks after the phones, the data and the server's settings (and **Server admin** on an admin phone does the basics on the go). It can also keep each phone's backup, so a lost phone can be put back.
 
-**Works with Restock 0.20.0 to 0.21.0** on your phones (Android, iPhone and iPad).
+**Works with Restock 0.20.0 to 0.21.1** on your phones (Android, iPhone and iPad).
 
 > **Update every phone to Restock 0.20.0 or newer first.** From server 0.20.3, a phone on an older version is turned away with "Update Restock on this phone to 0.20.0 or newer to keep syncing" (it was 0.14.0). It keeps everything it has and works on its own until it's updated. The server's **Phones and admins** page lists any phone that needs updating.
 
@@ -13,7 +13,7 @@ Your household's own server for [Restock](https://github.com/d-plenty/Restock), 
 - **Readable at rest, so keep it private.** To merge, keep history and run Home Assistant, the server can read what phones share with it. See [what the server can read](#what-the-server-can-read) and keep its data folder private.
 - **It talks to your phones, your Home Assistant and nothing else,** apart from asking GitHub once a day for the newest version number (Server settings → Updates and moving can turn that off). It never contacts the shops.
 
-<p align="center"><img src="docs/screenshots/web-phones-0183.png" alt="The Restock server's web page: Phones and admins, with every phone, its role, when it last synced, and Activity"></p>
+<p align="center"><img src="docs/screenshots/web-phones-0210.png" alt="The Restock server's web page: Phones and admins, with every phone, its role, when it last synced, and Activity"></p>
 
 The pictures on this page use sample data.
 
@@ -159,7 +159,7 @@ From 0.18.3 the web page looks after the server, and nothing else: the shopping 
   - **This browser:** light or dark, the default theme or Simple, the text size, and the animations (the opening, the holidays, movement). Kept in that browser only.
   - **Updates and moving:** the version and release notes, the update check, the server's log for a bug report, Restart (in Docker), [moving to a new server](#moving-to-a-new-server), and Erase this server.
 
-<p align="center"><img src="docs/screenshots/web-security-0183.png" alt="Server settings → Sign-in and security: the passphrase, user name and recovery key, scanning with a phone, a yes on an admin phone, sign out after, and the signed-in browsers" width="720"></p>
+<p align="center"><img src="docs/screenshots/web-security-0210.png" alt="Server settings → Sign-in and security: the passphrase, user name and recovery key, scanning with a phone, a yes on an admin phone, sign out after, and the signed-in browsers" width="720"></p>
 
 Changes save as they're made; Addresses has its own Save. It fits any screen, from a phone (each table row becomes a card) to a big monitor, and works on an iPhone's home screen (Share → Add to Home Screen). This browser → Text size makes the whole page bigger or smaller.
 
@@ -194,7 +194,7 @@ The **Data** page shows what the household's phones have shared with this server
 - **Download a backup:** see [Backups](#backups).
 - **Your spending and price charts** are on each phone, in Settings → Your data (the server works them out; the phone shows them).
 
-<p align="center"><img src="docs/screenshots/web-data-0183.png" alt="The Data page: space used, each kind with how many and its size, Export on each, how long data is kept, and Delete data" width="720"></p>
+<p align="center"><img src="docs/screenshots/web-data-0210.png" alt="The Data page: space used, each kind with how many and its size, Export on each, how long data is kept, and Delete data" width="720"></p>
 
 ### Deleting data
 
