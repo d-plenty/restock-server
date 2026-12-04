@@ -4,7 +4,7 @@ Your household's own server for [Restock](https://github.com/plentysoftware/Rest
 
 The server is optional: everything works on a phone with no signal or with the server off.
 
-Works with Restock 0.20.0 to 1.0.0 on the phones. A phone on an older version is asked to update first; it keeps everything it has.
+Works with Restock 0.20.0 to 1.0.1 on the phones. A phone on an older version is asked to update first; it keeps everything it has.
 
 ## Set it up
 
