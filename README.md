@@ -2,7 +2,7 @@
 
 Your household's own server for [Restock](https://github.com/plentysoftware/Restock), the local-first price tracker for Australian supermarkets, bottle shops and chemists. Run it at home on a NAS, a home server, an old laptop, a Raspberry Pi or inside Home Assistant. Your phones sync through it at home and away. It runs your shopping list with Home Assistant around the clock and keeps your household's history. Its web page looks after the phones, the data and the server's settings (and **Server admin** on an admin phone does the basics on the go). It can also keep each phone's backup, so a lost phone can be put back.
 
-**Works with Restock 0.20.0 to 1.0.2** on your phones (Android, iPhone and iPad).
+**Works with Restock 0.20.0 to 1.0.3** on your phones (Android, iPhone and iPad).
 
 > **Update every phone to Restock 0.20.0 or newer first.** From server 0.20.3, a phone on an older version is turned away with "Update Restock on this phone to 0.20.0 or newer to keep syncing" (it was 0.14.0). It keeps everything it has and works on its own until it's updated. The server's **Phones and admins** page lists any phone that needs updating.
 
@@ -178,7 +178,8 @@ Changing it needs the passphrase and a yes on an admin phone; turning it on, tha
 With more than one admin phone, every one of them shows the same number, and the first to answer counts. The others close it and say who answered (Restock 1.0.2); one that answers anyway is told it was already answered, and by whom.
 
 1. The page shows a two-digit number and which admin phones were asked.
-2. **Open Restock on one of them.** It asks *Is this you?*, with the same number, which browser and from where. **Yes, it's me**, or **No, block it** (a sign-in that's said no to is signed out).
+2. **Open Restock on one of them.** It asks *Is this you?*, with which browser and from where. **Type the two numbers the page shows**, then **Yes, it's me**; or **No, block it** (a sign-in that's said no to is signed out). 1.0.3: the phone isn't told the number (it comes from the page), and the server checks it; three wrong numbers block it. Phones on Restock 1.0.2 or older can only say no: update them.
+   An admin phone looks every 10 seconds while Restock is open; **Server admin → Look for "Is this you?" every** can make that 5 or 15.
 3. The page carries on by itself.
 
 <p align="center"><img src="docs/screenshots/web-yes-0183.png" alt="Say yes on an admin phone: a two-digit number, which phone was asked, the time left, Cancel, and Use the recovery key" width="360"></p>

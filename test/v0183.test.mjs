@@ -166,13 +166,13 @@ describe('0.18.3: a yes on an admin phone', () => {
     assert.equal(list[0].number, l.approve.number);
     assert.equal(list[0].what, 'sign-in');
     assert.match(list[0].browser, /browser|on/i);
-    assert.equal((await sealed(t, a, 'POST', '/api/v3/approvals/' + list[0].id, { yes: true })).status, 200);
+    assert.equal((await sealed(t, a, 'POST', '/api/v3/approvals/' + list[0].id, { yes: true, number: list[0].number })).status, 200);
     const done = await w.signInStatus();
     assert.equal(done.body.status, 'yes');
     assert.ok(w.gift.keys, 'the keys came with the yes');
     assert.equal((await w.get('/api/v3/phones')).status, 200);
     // Answered once (1.0.2: and another try is told who answered).
-    const again = await sealed(t, a, 'POST', '/api/v3/approvals/' + list[0].id, { yes: true });
+    const again = await sealed(t, a, 'POST', '/api/v3/approvals/' + list[0].id, { yes: true, number: list[0].number });
     assert.equal(again.status, 409);
     assert.match(again.body.message, /already answered on this phone/);
   });
@@ -189,8 +189,8 @@ describe('0.18.3: a yes on an admin phone', () => {
     // The signed-in browser asking for the key itself waits for a yes too.
     assert.equal(key.status, 403);
     assert.equal(key.body.error, 'approve');
-    const kid = (await sealed(t, a, 'GET', '/api/v3/approvals')).body.approvals.find((x) => x.what === 'recovery-key').id;
-    await sealed(t, a, 'POST', '/api/v3/approvals/' + kid, { yes: true });
+    const kr = (await sealed(t, a, 'GET', '/api/v3/approvals')).body.approvals.find((x) => x.what === 'recovery-key');
+    await sealed(t, a, 'POST', '/api/v3/approvals/' + kr.id, { yes: true, number: kr.number });
     const shown = await t.web.post('/api/v3/recovery', { approved: key.body.approve.id });
     assert.equal(shown.status, 200, JSON.stringify(shown.body));
     // Taken once.
@@ -219,7 +219,7 @@ describe('0.18.3: a yes on an admin phone', () => {
     const req = (await sealed(t, a, 'GET', '/api/v3/approvals')).body.approvals[0];
     assert.equal(req.what, 'delete-data');
     assert.equal(req.words, 'delete data');
-    await sealed(t, a, 'POST', '/api/v3/approvals/' + req.id, { yes: true });
+    await sealed(t, a, 'POST', '/api/v3/approvals/' + req.id, { yes: true, number: req.number });
     const go = await t.web.post('/api/v3/data/delete', { kinds: ['logs'], typed: 'DELETE', approved: r.body.approve.id });
     assert.equal(go.status, 200, JSON.stringify(go.body));
     // Another kind of change can't use that yes.

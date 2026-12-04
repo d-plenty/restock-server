@@ -12,7 +12,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 
 const MIN = 60_000;
-export const APPROVE_LIMITS = { waitMs: 5 * MIN, useMs: 2 * MIN, max: 50, perSession: 3 };
+export const APPROVE_LIMITS = { waitMs: 5 * MIN, useMs: 2 * MIN, max: 50, perSession: 3, numberTries: 3 };
 export const APPROVE_APP = '0.18.3';
 const b64u = (b) => Buffer.from(b).toString('base64url');
 
@@ -116,22 +116,37 @@ export function makeApprovals(R) {
    * phones only): and those answered in the last minute, as { id, done: true, answer, by }, so a
    * phone still showing one closes it and says who answered.
    */
-  function list(recent = false) {
+  function list(recent = false, typed = false) {
     prune();
     const t = now();
+    // 1.0.3 (`typed`, asked for by 1.0.3 phones): without the number, which is typed in from the page instead.
     const open = [...waiting.entries()]
       .filter(([, r]) => !r.answer && r.expires >= t)
-      .map(([id, r]) => ({ id, what: r.what, words: WHAT[r.what] ?? r.what, number: r.number, browser: r.label, ip: r.ip, asked: new Date(r.made).toISOString(), expires: new Date(r.expires).toISOString() }));
+      .map(([id, r]) => ({ id, what: r.what, words: WHAT[r.what] ?? r.what, ...(typed ? {} : { number: r.number }), browser: r.label, ip: r.ip, asked: new Date(r.made).toISOString(), expires: new Date(r.expires).toISOString() }));
     if (!recent) return open;
     const done = [...waiting.entries()].filter(([, r]) => r.answer && t - r.at <= ANSWERED_SHOWN_MS).map(([id, r]) => ({ id, done: true, answer: r.answer, by: answeredBy(r) }));
     return [...open, ...done];
   }
 
-  /** An admin phone says yes or no. The first answer counts; another phone after it is told who answered. */
-  function answer(id, device, yes) {
+  /**
+   * An admin phone says yes or no. The first answer counts; another phone after it is told who answered.
+   * 1.0.3: a yes comes with the two-digit number the browser shows, typed on the phone (`number`), so
+   * a tap alone can't let anyone in. A wrong number is turned away; the third wrong one blocks it, as No does.
+   */
+  function answer(id, device, yes, number) {
     const r = get(id);
     if (!r || r.expires < now()) throw new HttpError(410, 'expired', 'That request has run out. Ask again from the web page.');
     if (r.answer) throw new HttpError(409, 'used', `That was already answered on ${r.by === device ? 'this phone' : answeredBy(r)}.`, { by: answeredBy(r), answer: r.answer });
+    if (yes) {
+      if (number === undefined || number === null) throw new HttpError(400, 'number', 'Update Restock on this phone to 1.0.3 or newer, then type the number the page shows.');
+      if (String(number).trim() !== r.number) {
+        r.tries = (r.tries ?? 0) + 1;
+        R.note('approval-wrong-number', { by: device, what: r.what, tries: r.tries });
+        if (r.tries < APPROVE_LIMITS.numberTries) throw new HttpError(400, 'wrong-number', `That's not the number the page shows. ${APPROVE_LIMITS.numberTries - r.tries === 1 ? 'One more try.' : 'Try again.'}`, { left: APPROVE_LIMITS.numberTries - r.tries });
+        // The last try wrong: blocked, as No.
+        yes = false;
+      }
+    }
     r.answer = yes ? 'yes' : 'no';
     r.by = device;
     r.at = now();

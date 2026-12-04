@@ -711,7 +711,8 @@ export async function makeV3(R) {
       needPhone(actor);
       if (actor.dev.role !== 'admin') return sealedAnswer(actor, 200, { approvals: [] }, req, res);
       // 1.0.2: ?recent=1 (1.0.2 phones): with the ones answered in the last minute, and by whom.
-      return sealedAnswer(actor, 200, { approvals: R.approvals.list(url.searchParams.get('recent') === '1') }, req, res);
+      // 1.0.3: ?typed=1 (1.0.3 phones): without the number, which the person types in from the page.
+      return sealedAnswer(actor, 200, { approvals: R.approvals.list(url.searchParams.get('recent') === '1', url.searchParams.get('typed') === '1') }, req, res);
     }
     if ((m = /^\/api\/v3\/approvals\/([A-Za-z0-9_-]{20,40})$/.exec(path)) && method === 'POST') {
       needMode('v3');
@@ -719,7 +720,9 @@ export async function makeV3(R) {
       needManager(actor, req);
       const b = input();
       if (typeof b.yes !== 'boolean') throw new HttpError(400, 'yes', 'Yes or no?');
-      return sealedAnswer(actor, 200, R.approvals.answer(m[1], actor.device, b.yes), req, res);
+      // 1.0.3: a yes carries the number typed on the phone (approve.mjs answer).
+      if (b.number !== undefined && (typeof b.number !== 'string' || !/^\d{1,4}$/.test(b.number))) throw new HttpError(400, 'number', 'Type the two-digit number the page shows.');
+      return sealedAnswer(actor, 200, R.approvals.answer(m[1], actor.device, b.yes, b.number), req, res);
     }
     // 0.18.3: an admin phone proving the passphrase (its risky changes): the salt and a challenge.
     if (path === '/api/v3/confirm/challenge' && method === 'GET') {

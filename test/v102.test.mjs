@@ -32,7 +32,7 @@ const yesFrom = async (t, a, what) => {
   const list = (await sealed(t, a, 'GET', '/api/v3/approvals')).body.approvals;
   const r = list.find((x) => x.what === what);
   assert.ok(r, `${what} is waiting on the phone`);
-  assert.equal((await sealed(t, a, 'POST', '/api/v3/approvals/' + r.id, { yes: true })).status, 200);
+  assert.equal((await sealed(t, a, 'POST', '/api/v3/approvals/' + r.id, { yes: true, number: r.number })).status, 200);
   return r;
 };
 
@@ -116,7 +116,7 @@ describe('1.0.2: Test, and several admin phones', () => {
     assert.equal(la[0].number, r.body.approve.number);
     assert.equal(la[0].what, 'test');
     // Sarah's phone answers first: that counts.
-    assert.equal((await sealed(t, b, 'POST', '/api/v3/approvals/' + lb[0].id, { yes: true })).status, 200);
+    assert.equal((await sealed(t, b, 'POST', '/api/v3/approvals/' + lb[0].id, { yes: true, number: lb[0].number })).status, 200);
     // Declan's phone, a moment later: told who answered, nothing changes.
     const late = await sealed(t, a, 'POST', '/api/v3/approvals/' + la[0].id, { yes: false });
     assert.equal(late.status, 409);
@@ -137,8 +137,8 @@ describe('1.0.2: Test, and several admin phones', () => {
     const a = await admin(t, 'A');
     const b = await admin(t, 'B');
     const r = await t.web.post('/api/v3/approve/test', {});
-    const id = (await sealed(t, a, 'GET', '/api/v3/approvals')).body.approvals[0].id;
-    const [ya, nb] = await Promise.all([sealed(t, a, 'POST', '/api/v3/approvals/' + id, { yes: true }), sealed(t, b, 'POST', '/api/v3/approvals/' + id, { yes: false })]);
+    const { id, number } = (await sealed(t, a, 'GET', '/api/v3/approvals')).body.approvals[0];
+    const [ya, nb] = await Promise.all([sealed(t, a, 'POST', '/api/v3/approvals/' + id, { yes: true, number }), sealed(t, b, 'POST', '/api/v3/approvals/' + id, { yes: false })]);
     assert.deepEqual([ya.status, nb.status].sort(), [200, 409]);
     const st = (await t.web.req('GET', '/api/v3/approve/' + r.body.approve.id)).body;
     assert.equal(st.status, ya.status === 200 ? 'yes' : 'no');
