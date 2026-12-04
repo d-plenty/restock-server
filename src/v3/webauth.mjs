@@ -188,7 +188,8 @@ export function makeWebAuth(R) {
     const { s, hash, sess } = newSession('passphrase', key, { ip: R.mask(ip) }, req);
     // 0.18.3: then a yes on an admin phone (approve.mjs). Until then the session can only ask how
     // that's going: the household's keys come with the yes (GET /api/v3/approve/<id>).
-    if (R.approvals?.needed() && S.mode === 'v3') {
+    // 1.0.2: only as Sign-in and security says (off, away from home only, or everywhere).
+    if (R.approvals?.needed() && S.mode === 'v3' && R.signInNeedsYes(req)) {
       const a = R.approvals.start('sign-in', hash, sess, R.mask(ip));
       sess.waiting = a.id;
       R.st.saveSoon();

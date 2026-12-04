@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { openKeys, makeHouse } from './house.mjs';
 import { makeMerger } from './merge.mjs';
 import { makeWebAuth, SEALED, SESSION_HOURS } from './webauth.mjs';
-import { makeApprovals, compareVersions } from './approve.mjs';
+import { makeApprovals, compareVersions, SIGN_IN_YES } from './approve.mjs';
 import { validZone } from '../zone.mjs';
 import { existsSync } from 'node:fs';
 import { makeHa } from './ha.mjs';
@@ -71,6 +71,19 @@ export async function makeV3(R) {
   R.merger = makeMerger(R);
   R.web = makeWebAuth(R);
   R.approvals = makeApprovals(R);
+  // 1.0.2: when signing in with the passphrase needs a yes on an admin phone (Sign-in and security).
+  // Before 1.0.2 it always did (once an admin phone could say yes): a household already here keeps
+  // that ('everywhere'); a new server starts with it off. Risky changes always need a yes.
+  if (!SIGN_IN_YES.includes(S.settings?.signInYes)) {
+    S.settings.signInYes = S.mode === 'v3' ? 'everywhere' : 'off';
+    await R.st.save();
+  }
+  R.signInYes = () => (SIGN_IN_YES.includes(S.settings?.signInYes) ? S.settings.signInYes : 'everywhere');
+  /** Does a sign-in from this request need a yes? Away from home only: not from home (fromHome: the socket and every proxy header). */
+  R.signInNeedsYes = (req) => {
+    const when = R.signInYes();
+    return when === 'everywhere' || (when === 'away' && !(req && R.fromHome?.(req)));
+  };
   // 0.18.3: Server settings → Household → Time zone, or TZ.
   R.zone = () => (S.settings?.timeZone && validZone(S.settings.timeZone) ? S.settings.timeZone : R.cfg.timeZone);
   R.ha = makeHa(R);
@@ -240,7 +253,7 @@ export async function makeV3(R) {
    * An admin phone asking for itself proves the passphrase (it is the phone). `what` is needConfirm's;
    * APPROVE_OF maps it to the request's kind (no kind: the passphrase alone, as before).
    */
-  const APPROVE_OF = { 'phone-backup': 'phone-backup', 'backup-key': 'backup-key', 'auto-delete': 'keep-data', 'keep-data': 'keep-data', 'delete-data': 'delete-data', prune: 'delete-data', 'delete-everything': 'delete-everything', 'recovery-key': 'recovery-key', passphrase: 'passphrase', 'user-name': 'user-name', move: 'move', erase: 'erase' };
+  const APPROVE_OF = { 'sign-in-yes': 'sign-in-yes', 'phone-backup': 'phone-backup', 'backup-key': 'backup-key', 'auto-delete': 'keep-data', 'keep-data': 'keep-data', 'delete-data': 'delete-data', prune: 'delete-data', 'delete-everything': 'delete-everything', 'recovery-key': 'recovery-key', passphrase: 'passphrase', 'user-name': 'user-name', move: 'move', erase: 'erase' };
   function needSure(actor, b, ip, what) {
     const kind = APPROVE_OF[what];
     if (actor?.type === 'web3' && kind && b && typeof b.approved === 'string') {
@@ -366,6 +379,8 @@ export async function makeV3(R) {
       approvers: R.approvals.phonesOf(),
       recoverySaved: !!K.recoverySaved,
       qrSignIn: S.settings?.qrSignIn !== false,
+      // 1.0.2: when signing in with the passphrase needs a yes on an admin phone.
+      signInYes: R.signInYes(),
     };
   }
   /** Does this address answer, and as this server? Five seconds, no redirects followed, a small answer only. */
@@ -417,6 +432,14 @@ export async function makeV3(R) {
       if (typeof b.qrSignIn !== 'boolean') throw new HttpError(400, 'qrSignIn', 'Turn Sign in by scanning with a phone on or off.');
       out.qrSignIn = b.qrSignIn;
     }
+    if (b.signInYes !== undefined) {
+      if (!SIGN_IN_YES.includes(b.signInYes)) throw new HttpError(400, 'signInYes', 'Off, away from home only, or everywhere.');
+      // Turning it on: an admin phone that can say yes has to be there (the yes asked for it is the test).
+      if (b.signInYes !== 'off' && !R.approvals.needed()) {
+        throw new HttpError(409, 'no-approvers', 'No admin phone can say yes yet. Make a phone an admin (Phones and admins), update it to Restock 0.18.3 or newer, then try again.');
+      }
+      out.signInYes = b.signInYes;
+    }
     if (b.updateCheck !== undefined) {
       if (typeof b.updateCheck !== 'boolean') throw new HttpError(400, 'updateCheck', 'Turn the update check on or off.');
       out.updateCheck = b.updateCheck;
@@ -457,6 +480,10 @@ export async function makeV3(R) {
     if (o.qrSignIn !== undefined) {
       S.settings.qrSignIn = o.qrSignIn;
       R.note(o.qrSignIn ? 'qr-sign-in-on' : 'qr-sign-in-off', { by: actor.by });
+    }
+    if (o.signInYes !== undefined && o.signInYes !== R.signInYes()) {
+      S.settings.signInYes = o.signInYes;
+      R.note('sign-in-yes-changed', { by: actor.by, when: o.signInYes });
     }
     if (o.updateCheck !== undefined) {
       S.settings.updateCheck = o.updateCheck;
@@ -671,11 +698,20 @@ export async function makeV3(R) {
         return R.send(req, res, 200, { ok: true });
       }
     }
+    // 1.0.2: Test (Sign-in and security): a yes asked of the admin phones, changing nothing. The page
+    // asks how it's going (GET /api/v3/approve/<id>) and shows which phone answered.
+    if (path === '/api/v3/approve/test' && method === 'POST') {
+      needMode('v3');
+      needWeb(actor, 'passphrase');
+      if (!R.approvals.needed()) throw new HttpError(409, 'no-approvers', 'No admin phone can say yes yet. Make a phone an admin (Phones and admins), update it to Restock 0.18.3 or newer, then try again.');
+      return R.send(req, res, 200, { approve: R.approvals.start('test', actor.hash, actor.session, R.mask(ip)) });
+    }
     if (path === '/api/v3/approvals' && method === 'GET') {
       needMode('v3');
       needPhone(actor);
       if (actor.dev.role !== 'admin') return sealedAnswer(actor, 200, { approvals: [] }, req, res);
-      return sealedAnswer(actor, 200, { approvals: R.approvals.list() }, req, res);
+      // 1.0.2: ?recent=1 (1.0.2 phones): with the ones answered in the last minute, and by whom.
+      return sealedAnswer(actor, 200, { approvals: R.approvals.list(url.searchParams.get('recent') === '1') }, req, res);
     }
     if ((m = /^\/api\/v3\/approvals\/([A-Za-z0-9_-]{20,40})$/.exec(path)) && method === 'POST') {
       needMode('v3');
@@ -957,6 +993,9 @@ export async function makeV3(R) {
         needAdminWeb(actor, req, 'passphrase');
         const b = input();
         const more = checkMoreSettings(b);
+        // 1.0.2: changing when signing in needs a yes: the passphrase again, then a yes on an admin phone
+        // (when one can say yes: turning it on, that yes is the test that it works).
+        if (more.signInYes !== undefined && more.signInYes !== R.signInYes()) needSure(actor, b, ip, 'sign-in-yes');
         let prune = false;
         // Checked before anything changes (review fix: a name in the same request was saved even
         // when the passphrase was then refused).

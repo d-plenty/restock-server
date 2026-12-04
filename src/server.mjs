@@ -1430,6 +1430,8 @@ export async function makeServer(cfg) {
       same,
       sha256,
       isHomeAddress,
+      // 1.0.2: a request from home (for "Away from home only": a sign-in at home needs no yes on a phone).
+      fromHome,
       cleanName,
       origin,
       v2Session,

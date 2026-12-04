@@ -140,4 +140,54 @@ describe('Home Assistant on the server', () => {
     void stop;
     void start;
   });
+
+  test('1.0.2: more than one list, each paired with a tab', async () => {
+    const { t, ha } = await withHa();
+    try {
+      const put = await t.web.req('PUT', '/api/v3/homeassistant', { sealed: { address: ha.url, entity: 'todo.shopping_list', tab: 'pantry', more: [{ entity: 'todo.groceries', tab: 'c1' }], enabled: true, token: TOKEN } });
+      assert.equal(put.status, 200, JSON.stringify(put.body));
+      assert.equal(put.body.tab, 'pantry');
+      assert.deepEqual(put.body.more, [{ entity: 'todo.groceries', tab: 'c1' }]);
+      // A list twice, the first list among the others, or a tab twice: turned away, in words.
+      for (const more of [[{ entity: 'todo.groceries', tab: 'c1' }, { entity: 'todo.groceries', tab: 'c2' }], [{ entity: 'todo.shopping_list', tab: 'c2' }], [{ entity: 'todo.x', tab: 'pantry' }], [{ entity: 'light.kitchen', tab: 'c2' }]]) {
+        const no = await t.web.put('/api/v3/homeassistant', { more });
+        assert.equal(no.status, 400, JSON.stringify(more));
+      }
+      assert.equal((await t.web.put('/api/v3/homeassistant', { tab: 'general' })).status, 400);
+      ha.say('Milk');
+      ha.say('Sandpaper', 'todo.groceries');
+      const s = await t.web.post('/api/v3/homeassistant/sync', {});
+      assert.equal(s.body.ok, true, JSON.stringify(s.body));
+      const got = rows(t, 'SELECT id, text, section FROM list_entries ORDER BY text');
+      const sand = ha.lists['todo.groceries'][0].uid;
+      assert.deepEqual(
+        got.map((r) => [r.text, r.section]),
+        [
+          ['Milk', 'pantry'],
+          ['Sandpaper', 'c1'],
+        ],
+      );
+      assert.equal(got.find((r) => r.text === 'Sandpaper').id, core.haLineId('todo.groceries', sand));
+      // Each list's pairing on its own; again: nothing doubles either side.
+      await t.web.post('/api/v3/homeassistant/sync', {});
+      assert.equal(rows(t, 'SELECT id FROM list_entries').length, 2);
+      assert.deepEqual(ha.lists['todo.shopping_list'].map((i) => i.summary), ['Milk']);
+      assert.deepEqual(ha.lists['todo.groceries'].map((i) => i.summary), ['Sandpaper']);
+      const more = JSON.parse(rows(t, "SELECT value FROM kv WHERE key = 'homeAssistantStateMore'")[0].value);
+      assert.equal(more['todo.groceries'].pairs.length, 1);
+      assert.equal(JSON.parse(rows(t, "SELECT value FROM kv WHERE key = 'homeAssistantState'")[0].value).pairs.length, 1);
+      // Ticked in Home Assistant's other list → ticked here.
+      ha.lists['todo.groceries'][0].status = 'completed';
+      await t.web.post('/api/v3/homeassistant/sync', {});
+      assert.equal(rows(t, "SELECT checked FROM list_entries WHERE text = 'Sandpaper'")[0].checked, 1);
+      // The other list taken away: its pairing goes, the first list carries on.
+      const off = await t.web.put('/api/v3/homeassistant', { more: [] });
+      assert.equal(off.status, 200);
+      assert.deepEqual(JSON.parse(rows(t, "SELECT value FROM kv WHERE key = 'homeAssistantStateMore'")[0].value), {});
+      // Back to one list sorted by Restock (as before 1.0.2).
+      assert.equal((await t.web.put('/api/v3/homeassistant', { tab: null })).body.tab, undefined);
+    } finally {
+      await ha.close();
+    }
+  });
 });

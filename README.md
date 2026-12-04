@@ -2,7 +2,7 @@
 
 Your household's own server for [Restock](https://github.com/plentysoftware/Restock), the local-first price tracker for Australian supermarkets, bottle shops and chemists. Run it at home on a NAS, a home server, an old laptop, a Raspberry Pi or inside Home Assistant. Your phones sync through it at home and away. It runs your shopping list with Home Assistant around the clock and keeps your household's history. Its web page looks after the phones, the data and the server's settings (and **Server admin** on an admin phone does the basics on the go). It can also keep each phone's backup, so a lost phone can be put back.
 
-**Works with Restock 0.20.0 to 1.0.1** on your phones (Android, iPhone and iPad).
+**Works with Restock 0.20.0 to 1.0.2** on your phones (Android, iPhone and iPad).
 
 > **Update every phone to Restock 0.20.0 or newer first.** From server 0.20.3, a phone on an older version is turned away with "Update Restock on this phone to 0.20.0 or newer to keep syncing" (it was 0.14.0). It keeps everything it has and works on its own until it's updated. The server's **Phones and admins** page lists any phone that needs updating.
 
@@ -165,7 +165,17 @@ Changes save as they're made; Addresses has its own Save. It fits any screen, fr
 
 ## A yes on an admin phone
 
-Like two-factor: **signing in with the passphrase**, and each **risky change** on the web page (how long data is kept, deleting data, showing the recovery key, changing the passphrase or user name, and erasing), needs a yes on an admin phone too.
+Like two-factor: each **risky change** on the web page (how long data is kept, deleting data, showing the recovery key, changing the passphrase or user name, and erasing) needs a yes on an admin phone too, wherever you are.
+
+**Signing in with the passphrase** (1.0.2) is up to you, in **Server settings → Sign-in and security → A yes on an admin phone when signing in**:
+
+- **Off**: the passphrase alone signs in. New servers start like this.
+- **Away from home only**: signing in from your home network (or Tailscale) needs just the passphrase; from anywhere else (through a Cloudflare Tunnel, say), a yes on an admin phone too. Home is worked out from where the request really comes from, every proxy header included, not from `http` or `https`.
+- **Everywhere**: always a yes too. A server set up before 1.0.2 keeps this, as it always worked.
+
+Changing it needs the passphrase and a yes on an admin phone; turning it on, that yes is the test that it works (no admin phone that can say yes: it says so and nothing changes). **Test**, next to Risky changes, asks the admin phones for a yes at any time, changes nothing, and says which phone answered.
+
+With more than one admin phone, every one of them shows the same number, and the first to answer counts. The others close it and say who answered (Restock 1.0.2); one that answers anyway is told it was already answered, and by whom.
 
 1. The page shows a two-digit number and which admin phones were asked.
 2. **Open Restock on one of them.** It asks *Is this you?*, with the same number, which browser and from where. **Yes, it's me**, or **No, block it** (a sign-in that's said no to is signed out).
@@ -222,9 +232,17 @@ Turning something off stops sending it; what it already shared stays on the serv
 
 ## Home Assistant
 
-In a household on the server, the shopping list syncs with Home Assistant **from the server**, all the time, for every phone and browser: one list, one token. On the web page, open **Server settings → Home Assistant**, enter the address you open Home Assistant with (for example `http://homeassistant.local:8123`, or `http://homeassistant:8123` for the Home Assistant app), paste a **long-lived access token** (your Home Assistant profile → Security), **Test**, set the to-do list and turn it on (an admin phone can turn it on or off too). It syncs every minute and a few seconds after a phone changes the list.
+In a household on the server, the shopping list syncs with Home Assistant **from the server**, all the time, for every phone and browser: one token. On the web page, open **Server settings → Home Assistant** and go down it in order (1.0.2):
 
-A voice add that matches one of your items goes on that item's list (Pantry first, then Bottle shop, then Chemist). One that matches nothing goes on the **General** list.
+1. **Connect:** the address you open Home Assistant with (for example `http://homeassistant.local:8123`, or `http://homeassistant:8123` for the Home Assistant app) and a **long-lived access token** (your Home Assistant profile → Security), then **Test**. That saves both and brings Home Assistant's lists.
+2. **Your lists:** pick the list from Home Assistant's own (by their names, shopping lists and to-do lists alike), then **Save and turn on**. It turns on by itself.
+3. **Syncing:** the switch (to turn it off and on again), how it's going, and **Sync now**. An admin phone can turn it on or off too.
+
+It syncs every minute and a few seconds after a phone changes the list.
+
+**One list (the usual):** a voice add that matches one of your items goes on that item's list (Pantry first, then Bottle shop, then Chemist). One that matches nothing goes on the **General** list. **Goes with** can instead tie it to one tab only.
+
+**More lists (1.0.2):** if you keep separate lists in Home Assistant (groceries in one, Bunnings in another), **Add another list** pairs each with one of your tabs. Each is only that tab's list both ways: what's on it is matched to that tab's items, and what matches nothing still goes on that tab, at the bottom. The first list, sorted for you, then leaves those tabs alone. Up to six more lists; each list and each tab once.
 
 The token is kept on the server only (in `keys.json`); it's never shown again, never sent to phones or browsers, and never written in the logs. Plain `http://` only goes to an address at home or on Tailscale; anything else needs `https://`.
 
@@ -296,14 +314,18 @@ The Data page's exports (.xlsx and the full export file) are for reading your da
 
 ## Forgot your passphrase?
 
-Reset it:
+Reset it where the server runs (it can't be done from the web page or a phone).
+
+**Docker** (with `sudo` in front if your machine needs it for Docker):
 
 ```sh
 docker exec restock-server touch /data/reset-passphrase
 docker restart restock-server
 ```
 
-Then open the web page, log in with **admin** and your `RESTOCK_PASSWORD` again, and choose a new passphrase. Every browser is signed out; your household, phones and files are kept.
+**Home Assistant app:** in the app's **Configuration** tab turn on **reset_passphrase**, **Save**, then **Restart** the app. Turn it off again afterwards (it only resets once, however long it's left on).
+
+Then open the web page, log in with your user name (**admin** unless you changed it) and your `RESTOCK_PASSWORD` (the app's **password** option) again, and choose a new passphrase. Every browser is signed out; your household, phones and files are kept. If phone backups were on, the ones on the server were locked with the old passphrase: make new ones. The sign-in page's **Forgot your passphrase?** says the same.
 
 ## Recovering deleted files
 

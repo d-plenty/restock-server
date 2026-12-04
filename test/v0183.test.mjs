@@ -29,6 +29,8 @@ async function sealed(t, p, method, path, obj) {
 /** A house with an admin phone (it can say yes; 0.20.3: every phone a server takes is new enough to). */
 async function withAdmin(app = '0.20.0') {
   const t = await house();
+  // 1.0.2: a new server starts with the yes for signing in off; these tests are about it on.
+  t.state.settings.signInYes = 'everywhere';
   const a = await addPhone(t, "Declan's Pixel");
   a.headers['X-Restock-App'] = app;
   assert.equal((await t.web.req('PATCH', '/api/v3/phones/' + a.device, { json: { role: 'admin' } })).status, 200);
@@ -169,8 +171,10 @@ describe('0.18.3: a yes on an admin phone', () => {
     assert.equal(done.body.status, 'yes');
     assert.ok(w.gift.keys, 'the keys came with the yes');
     assert.equal((await w.get('/api/v3/phones')).status, 200);
-    // Answered once.
-    assert.equal((await sealed(t, a, 'POST', '/api/v3/approvals/' + list[0].id, { yes: true })).status, 410);
+    // Answered once (1.0.2: and another try is told who answered).
+    const again = await sealed(t, a, 'POST', '/api/v3/approvals/' + list[0].id, { yes: true });
+    assert.equal(again.status, 409);
+    assert.match(again.body.message, /already answered on this phone/);
   });
 
   test('"No, block it" ends that sign-in; the recovery key says yes in place of a phone', async () => {

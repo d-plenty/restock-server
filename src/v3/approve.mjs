@@ -39,7 +39,15 @@ export const WHAT = {
   // 0.18.4
   'phone-backup': "download a phone's backup",
   'backup-key': 'turn on phone backups',
+  // 1.0.2
+  'sign-in-yes': 'change when signing in needs a yes on a phone',
+  test: 'check that a yes from a phone works',
 };
+
+/** 1.0.2: when signing in to the web page with the passphrase needs a yes on an admin phone. */
+export const SIGN_IN_YES = ['off', 'away', 'everywhere'];
+/** How long a request answered on one phone still shows on the others (so they can say who answered). */
+const ANSWERED_SHOWN_MS = 60_000;
 
 export function makeApprovals(R) {
   const { S, now, HttpError } = R;
@@ -65,7 +73,7 @@ export function makeApprovals(R) {
     for (const [k, v] of waiting) {
       if (v.hash !== hash) continue;
       if (v.what === what && !v.answer) waiting.delete(k);
-      else mine++;
+      else if (!v.used) mine++;
     }
     if (mine >= APPROVE_LIMITS.perSession || waiting.size >= APPROVE_LIMITS.max) throw new HttpError(429, 'busy', 'Too many requests waiting for a phone. Try again in a few minutes.');
     const id = b64u(randomBytes(18));
@@ -76,8 +84,11 @@ export function makeApprovals(R) {
   }
 
   const phonesOf = () => approvers().map(([, d]) => d.label ?? d.name ?? 'Admin phone');
+  /** 1.0.2: who answered, in words (a phone's name, or the recovery key). */
+  const answeredBy = (r) => (r.by === 'recovery-key' ? 'the recovery key' : (S.devices[r.by]?.label ?? S.devices[r.by]?.name ?? 'an admin phone'));
   function view(id, r) {
     return {
+      ...(r.answer ? { by: answeredBy(r) } : {}),
       id,
       what: r.what,
       number: r.number,
@@ -100,20 +111,27 @@ export function makeApprovals(R) {
     return view(id, r);
   }
 
-  /** What an admin phone sees: every request still waiting. */
-  function list() {
+  /**
+   * What an admin phone sees: every request still waiting. 1.0.2 (`recent`, asked for by 1.0.2
+   * phones only): and those answered in the last minute, as { id, done: true, answer, by }, so a
+   * phone still showing one closes it and says who answered.
+   */
+  function list(recent = false) {
     prune();
     const t = now();
-    return [...waiting.entries()]
+    const open = [...waiting.entries()]
       .filter(([, r]) => !r.answer && r.expires >= t)
       .map(([id, r]) => ({ id, what: r.what, words: WHAT[r.what] ?? r.what, number: r.number, browser: r.label, ip: r.ip, asked: new Date(r.made).toISOString(), expires: new Date(r.expires).toISOString() }));
+    if (!recent) return open;
+    const done = [...waiting.entries()].filter(([, r]) => r.answer && t - r.at <= ANSWERED_SHOWN_MS).map(([id, r]) => ({ id, done: true, answer: r.answer, by: answeredBy(r) }));
+    return [...open, ...done];
   }
 
-  /** An admin phone says yes or no. */
+  /** An admin phone says yes or no. The first answer counts; another phone after it is told who answered. */
   function answer(id, device, yes) {
     const r = get(id);
     if (!r || r.expires < now()) throw new HttpError(410, 'expired', 'That request has run out. Ask again from the web page.');
-    if (r.answer) throw new HttpError(409, 'used', yes ? 'That request was already answered.' : 'That request was already answered.');
+    if (r.answer) throw new HttpError(409, 'used', `That was already answered on ${r.by === device ? 'this phone' : answeredBy(r)}.`, { by: answeredBy(r), answer: r.answer });
     r.answer = yes ? 'yes' : 'no';
     r.by = device;
     r.at = now();
@@ -160,7 +178,7 @@ export function makeApprovals(R) {
     const r = get(id);
     if (!r || r.hash !== hash || r.what !== what || r.answer !== 'yes' || r.used || now() - r.at > APPROVE_LIMITS.useMs) return false;
     r.used = true;
-    waiting.delete(id);
+    // 1.0.2: kept (used) until it's pruned, so the other admin phones can still say who answered it.
     return true;
   }
 
@@ -173,7 +191,9 @@ export function makeApprovals(R) {
       if (r.expires < now()) throw new HttpError(410, 'expired', 'No phone said yes in time. Sign in again.');
       return null;
     }
-    waiting.delete(id);
+    // 1.0.2: once only; kept (used) until it's pruned, so the other admin phones can say who answered it.
+    if (r.used) throw new HttpError(410, 'expired', 'That sign-in has run out. Sign in again.');
+    r.used = true;
     return r;
   }
 

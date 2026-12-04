@@ -12,6 +12,8 @@ import { isIP } from 'node:net';
 import { randomUUID } from 'node:crypto';
 
 const HA_STATE = 'homeAssistantState';
+/** 1.0.2: each other list's pairing, { [entity]: state } (the phones' HA_STATE_MORE). */
+const HA_STATE_MORE = 'homeAssistantStateMore';
 const MIN = 60_000;
 export const HA_LIMITS = { everyMs: MIN, afterMergeMs: 4000, timeoutMs: 15_000, maxAnswer: 4 * 1024 * 1024 };
 
@@ -69,7 +71,10 @@ export function makeHa(R) {
     if (!address || !entity || !token) return null;
     let state = null;
     if (p.state && typeof p.state === 'object' && Array.isArray(p.state.pairs)) state = p.state;
-    return { address, entity, enabled: p.enabled !== false, token, state };
+    // 1.0.2: the first list's tab and the other lists, from a 1.0.2 phone (their pairing starts afresh here).
+    const tab = core.cleanTab(p.tab);
+    const more = core.cleanMore(p.more, { entity, tab });
+    return { address, entity, enabled: p.enabled !== false, token, state, ...(tab ? { tab } : {}), ...(more.length ? { more } : {}) };
   }
 
   // ---------- the transport: Node's fetch, with the token, http only at home ----------
@@ -99,9 +104,22 @@ export function makeHa(R) {
 
   // ---------- Restock's side: household.db ----------
 
-  function store() {
+  /** 1.0.2: the lists to sync, the first one first (core.haScopes). */
+  const scopes = () => core.haScopes({ entity: K.ha.entity, tab: core.cleanTab(K.ha.tab), more: core.cleanMore(K.ha.more, { entity: K.ha.entity, tab: core.cleanTab(K.ha.tab) }) });
+
+  function readMore(db) {
+    const r = db.prepare('SELECT value FROM kv WHERE key = ?').get(HA_STATE_MORE);
+    try {
+      const v = r ? JSON.parse(r.value) : null;
+      return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function store(scope = scopes()[0]) {
     const db = raw();
-    const entity = K.ha.entity;
+    const entity = scope.entity;
     // 0.9.5: the items of every tab the household shares (the server only has those), with their tab.
     const tabs = () => R.engine?.householdTabs() ?? new Set(['pantry']);
     const allItems = () => db.prepare('SELECT id, name, section FROM items').all();
@@ -112,11 +130,13 @@ export function makeHa(R) {
         return db
           .prepare('SELECT id, text, item_id, section, checked, qty FROM list_entries')
           .all()
-          .filter((e) => core.onHaList(e.id, (e.item_id ? groups.get(e.item_id) : undefined) ?? e.section ?? 'pantry'))
+          .filter((e) => core.inScope(e.id, (e.item_id ? groups.get(e.item_id) : undefined) ?? e.section ?? 'pantry', scope))
           .map((e) => ({ id: e.id, text: e.text, qty: Math.max(1, Number(e.qty ?? 1)), checked: Number(e.checked) !== 0, groupId: e.item_id ?? undefined }));
       },
       async items() {
-        const on = tabs();
+        const on = new Set(tabs());
+        // 1.0.2: a list paired with a tab is matched to that tab's items, whatever tab it is.
+        if (scope.tab) on.add(scope.tab);
         return allItems()
           .filter((g) => on.has(g.section ?? 'pantry') || (g.section ?? 'pantry') === 'pantry')
           .map((g) => ({ id: g.id, name: g.name, section: g.section ?? 'pantry' }));
@@ -157,9 +177,9 @@ export function makeHa(R) {
         for (const id of ids) db.prepare('DELETE FROM list_entries WHERE id = ?').run(id);
       },
       async loadState() {
-        const r = db.prepare('SELECT value FROM kv WHERE key = ?').get(HA_STATE);
+        const r = scope.more ? null : db.prepare('SELECT value FROM kv WHERE key = ?').get(HA_STATE);
         try {
-          const s = r ? JSON.parse(r.value) : null;
+          const s = scope.more ? readMore(db)[entity] : r ? JSON.parse(r.value) : null;
           if (!s || !Array.isArray(s.pairs)) return core.emptyState();
           const out = { pairs: s.pairs, pick: Array.isArray(s.pick) ? s.pick : [] };
           if (Number.isFinite(s.emptySince)) out.emptySince = s.emptySince;
@@ -170,7 +190,8 @@ export function makeHa(R) {
         }
       },
       async saveState(s) {
-        db.prepare('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)').run(HA_STATE, JSON.stringify(s));
+        if (!scope.more) return void db.prepare('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)').run(HA_STATE, JSON.stringify(s));
+        db.prepare('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)').run(HA_STATE_MORE, JSON.stringify({ ...readMore(db), [entity]: s }));
       },
     };
   }
@@ -224,7 +245,20 @@ export function makeHa(R) {
       claim();
       status.lastAt = new Date(now()).toISOString();
       try {
-        const r = await core.syncRound(core.restApi(transport(K.ha.address, K.ha.token), K.ha.entity), store(), now());
+        // 1.0.2: the first list, then each other list; one that fails doesn't stop the rest.
+        const r = { came: 0, went: 0, held: false };
+        let failed = null;
+        for (const scope of scopes()) {
+          try {
+            const one = await core.syncRound(core.restApi(transport(K.ha.address, K.ha.token), scope.entity), store(scope), now(), scope);
+            r.came += one.came;
+            r.went += one.went;
+            r.held ||= !!one.held;
+          } catch (e) {
+            failed ??= e;
+          }
+        }
+        if (failed) throw failed;
         status.lastError = null;
         status.okAt = status.lastAt;
         status.last = r;
@@ -268,6 +302,32 @@ export function makeHa(R) {
     soonTimer.unref?.();
   }
 
+  /**
+   * 1.0.2: the household's tabs, for "Goes with" on the web page: Pantry, and each made tab that's on
+   * (household rows tab:<id>), by its own name (custom:<id>).
+   */
+  function tabs() {
+    const out = [{ id: 'pantry', name: 'Pantry' }];
+    const db = raw();
+    if (!db) return out;
+    const row = (k) => {
+      const r = db.prepare('SELECT v FROM household_settings WHERE k = ?').get(k);
+      try {
+        return r ? JSON.parse(r.v) : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+    const NAMES = { keg: 'Bottle shop', pharmacy: 'Chemist', baby: 'Baby', pets: 'Pets' };
+    for (const id of ['keg', 'pharmacy', 'baby', 'pets', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6']) {
+      const def = row('custom:' + id);
+      if (row('tab:' + id) !== true && !(def && typeof def === 'object')) continue;
+      const name = def && typeof def.name === 'string' && def.name.trim() ? def.name.trim().slice(0, 40) : (NAMES[id] ?? 'Your tab');
+      out.push({ id, name });
+    }
+    return out;
+  }
+
   /** What the web sees: never the token. */
   function view() {
     const p = haPhone();
@@ -275,6 +335,10 @@ export function makeHa(R) {
     return {
       address: K.ha?.address ?? '',
       entity: K.ha?.entity ?? '',
+      // 1.0.2: the first list's tab (none: sorted by Restock) and the other lists.
+      ...(core.cleanTab(K.ha?.tab) ? { tab: K.ha.tab } : {}),
+      more: K.ha ? core.cleanMore(K.ha.more, { entity: K.ha.entity, tab: core.cleanTab(K.ha.tab) }) : [],
+      tabs: tabs(),
       enabled: !!K.ha?.enabled,
       hasToken: !!K.ha?.token,
       ...(status.okAt ? { lastAt: status.okAt } : {}),
@@ -285,7 +349,7 @@ export function makeHa(R) {
     };
   }
 
-  /** PUT: { address?, entity?, enabled?, token?, offOn? } (the token only sealed). */
+  /** PUT: { address?, entity?, tab?, more?, enabled?, token?, offOn? } (the token only sealed). 1.0.2: tab, more. */
   function set(b, sealed) {
     const HttpError = R.HttpError;
     const next = { ...(K.ha ?? { address: '', entity: 'todo.shopping_list', enabled: false, token: null }) };
@@ -297,6 +361,18 @@ export function makeHa(R) {
     if (b.entity !== undefined) {
       if (typeof b.entity !== 'string' || !/^todo\.[a-z0-9_]{1,100}$/.test(b.entity)) throw new HttpError(400, 'entity', 'Pick a to-do list (todo.…).');
       next.entity = b.entity;
+    }
+    // 1.0.2: the first list's tab (null: sorted by Restock) and the other lists, each a to-do list and a tab.
+    if (b.tab !== undefined) {
+      if (b.tab !== null && !core.cleanTab(b.tab)) throw new HttpError(400, 'tab', 'Pick one of your tabs.');
+      if (b.tab === null) delete next.tab;
+      else next.tab = b.tab;
+    }
+    if (b.more !== undefined) {
+      if (!Array.isArray(b.more) || b.more.length > core.HA_MORE_MAX) throw new HttpError(400, 'more', `Up to ${core.HA_MORE_MAX} more lists.`);
+      const clean = core.cleanMore(b.more, { entity: next.entity, tab: core.cleanTab(next.tab) });
+      if (clean.length !== b.more.length) throw new HttpError(400, 'more', 'Each list once, each with a tab of its own (not the first list or its tab).');
+      next.more = clean;
     }
     if (b.token !== undefined) {
       if (!sealed) throw new HttpError(400, 'sealed', 'Send the token sealed.');
@@ -311,11 +387,23 @@ export function makeHa(R) {
     }
     if (b.offOn !== undefined) next.offOn = typeof b.offOn === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(b.offOn) ? b.offOn : null;
     if (b.enabled !== undefined) next.enabled = b.enabled === true;
-    const changedList = K.ha && (next.address !== K.ha.address || next.entity !== K.ha.entity);
+    // A list the first one's new entity was (or the first list's tab) can't stay among the others.
+    next.more = core.cleanMore(next.more, { entity: next.entity, tab: core.cleanTab(next.tab) });
+    const changedList = K.ha && (next.address !== K.ha.address || next.entity !== K.ha.entity || core.cleanTab(next.tab) !== core.cleanTab(K.ha.tab));
+    const was = K.ha ? core.cleanMore(K.ha.more, { entity: K.ha.entity, tab: core.cleanTab(K.ha.tab) }) : [];
+    const newAddress = !!K.ha && next.address !== K.ha.address;
     K.ha = next;
     keys.save();
     // A new address or list: start the pairing afresh (the old one's items aren't this list's).
     if (changedList) raw().prepare('DELETE FROM kv WHERE key = ?').run(HA_STATE);
+    // 1.0.2: another list that's gone, or paired with another tab now, forgets its pairing (all of them with a new address).
+    const db = raw();
+    if (db) {
+      const keep = newAddress ? [] : next.more.filter((m) => was.some((w) => w.entity === m.entity && w.tab === m.tab));
+      const all = readMore(db);
+      const kept = Object.fromEntries(keep.filter((m) => all[m.entity]).map((m) => [m.entity, all[m.entity]]));
+      if (JSON.stringify(kept) !== JSON.stringify(all)) db.prepare('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)').run(HA_STATE_MORE, JSON.stringify(kept));
+    }
     if (next.enabled) {
       if (!blocked()) claim();
       start();

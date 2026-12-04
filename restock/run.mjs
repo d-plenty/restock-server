@@ -1,7 +1,7 @@
 // Starts the Restock server with the Home Assistant app's options (/data/options.json).
 // The server keeps its files in /data/restock, so Home Assistant backups include them.
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, lchownSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, lchownSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 let o = {};
@@ -21,6 +21,22 @@ set('RESTOCK_HOME_URL', text(o.home_url));
 set('RESTOCK_AWAY_URL', text(o.away_url));
 set('RESTOCK_TRUST_PROXY', text(o.trust_proxy));
 mkdirSync(env.DATA_DIR, { recursive: true });
+
+// 1.0.2: Forgot your passphrase? The reset_passphrase option asks the server to forget it (as
+// DATA_DIR/reset-passphrase does, README). Once only: it resets on the first start with the option
+// on, and not again until the option has been turned off and on again.
+const RESET_USED = '/data/reset-passphrase-used';
+if (o.reset_passphrase === true) {
+  if (!existsSync(RESET_USED)) {
+    writeFileSync(join(env.DATA_DIR, 'reset-passphrase'), '');
+    writeFileSync(RESET_USED, new Date().toISOString());
+    console.log('Restock server: the passphrase is reset. Sign in with your user name and the password option, then choose a new passphrase. Turn reset_passphrase off again.');
+  } else {
+    console.log('Restock server: reset_passphrase is still on, but the passphrase was already reset once. Turn the option off.');
+  }
+} else if (existsSync(RESET_USED)) {
+  rmSync(RESET_USED, { force: true });
+}
 
 // Home Assistant's /data is root's, but the server needn't be: its own folder goes to the image's
 // "node" user (1000) and the server runs as that user (it holds the household's keys and talks to
