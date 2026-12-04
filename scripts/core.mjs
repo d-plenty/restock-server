@@ -26,7 +26,7 @@ if (!dir || !isRestock(dir)) {
     process.exit(0);
   }
   console.error('The Restock core (core/restock-core.mjs) needs building from a Restock checkout (0.9.4 or newer):');
-  console.error('  git clone --branch v0.9.4 https://github.com/d-plenty/Restock ../Restock && (cd ../Restock && npm ci)');
+  console.error('  git clone --branch v0.9.4 https://github.com/plentysoftware/Restock ../Restock && (cd ../Restock && npm ci)');
   console.error('  RESTOCK_DIR=../Restock npm test');
   process.exit(1);
 }

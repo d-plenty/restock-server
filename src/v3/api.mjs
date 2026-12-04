@@ -298,7 +298,7 @@ export async function makeV3(R) {
     const u = S.updates ?? {};
     if (!force && u.checked && now() - u.checked < 20 * 60 * MIN) return;
     try {
-      const r = await fetch('https://api.github.com/repos/d-plenty/restock-server/releases/latest', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'restock-server/' + R.VERSION }, signal: AbortSignal.timeout(15_000) });
+      const r = await fetch('https://api.github.com/repos/plentysoftware/restock-server/releases/latest', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'restock-server/' + R.VERSION }, signal: AbortSignal.timeout(15_000) });
       if (!r.ok) throw new Error('GitHub answered ' + r.status);
       const j = await r.json();
       const v = String(j.tag_name ?? '').replace(/^v/i, '').trim();

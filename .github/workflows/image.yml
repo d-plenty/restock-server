@@ -50,7 +50,7 @@ jobs:
             exit 1
           fi
           ref="${REF_INPUT:-$(sed -n 's/^ARG RESTOCK_REF=//p' Dockerfile)}"
-          git clone --depth 1 --branch "$ref" https://github.com/d-plenty/Restock "$RUNNER_TEMP/restock"
+          git clone --depth 1 --branch "$ref" https://github.com/plentysoftware/Restock "$RUNNER_TEMP/restock"
           (cd "$RUNNER_TEMP/restock" && npm ci --no-audit --no-fund)
       - run: npm test
         env:
@@ -85,7 +85,7 @@ jobs:
           pkg_version="$(node -p 'require("./package.json").version')"
           # The Home Assistant app (restock/) must name the same version and image tag.
           app_version="$(sed -n 's/^version: "\(.*\)"$/\1/p' restock/config.yaml)"
-          if [ "$app_version" != "$pkg_version" ] || ! grep -q "^FROM ghcr.io/d-plenty/restock-server:${pkg_version}\$" restock/Dockerfile; then
+          if [ "$app_version" != "$pkg_version" ] || ! grep -qx "FROM ${image}:${pkg_version}" restock/Dockerfile; then
             echo "::error::restock/config.yaml and restock/Dockerfile must say ${pkg_version}, like package.json."
             exit 1
           fi

@@ -1,10 +1,10 @@
 # Restock server
 
-Your household's own server for [Restock](https://github.com/d-plenty/Restock), the local-first price tracker for Australian supermarkets, bottle shops and chemists. Phones and tablets (Android, iPhone and iPad) sync through it at home and away. It runs the shopping list with Home Assistant all the time, keeps your price history and spending, and can keep each phone's backup.
+Your household's own server for [Restock](https://github.com/plentysoftware/Restock), the local-first price tracker for Australian supermarkets, bottle shops and chemists. Phones and tablets (Android, iPhone and iPad) sync through it at home and away. It runs the shopping list with Home Assistant all the time, keeps your price history and spending, and can keep each phone's backup.
 
 The server is optional: everything works on a phone with no signal or with the server off.
 
-Works with Restock 0.20.0 to 0.21.1 on the phones. A phone on an older version is asked to update first; it keeps everything it has.
+Works with Restock 0.20.0 to 1.0.0 on the phones. A phone on an older version is asked to update first; it keeps everything it has.
 
 ## Set it up
 
@@ -51,8 +51,8 @@ The server's data lives in this app's folder, so Home Assistant backups include 
 
 ## Problems?
 
-Server problems go in [restock-server's issues](https://github.com/d-plenty/restock-server/issues/new/choose); the app's **Log** tab usually shows why it won't start. Problems with the app on your phone go in [Restock's issues](https://github.com/d-plenty/Restock/issues/new/choose).
+Server problems go in [restock-server's issues](https://github.com/plentysoftware/restock-server/issues/new/choose); the app's **Log** tab usually shows why it won't start. Problems with the app on your phone go in [Restock's issues](https://github.com/plentysoftware/Restock/issues/new/choose).
 
 ## Need Docker instead?
 
-The same server runs anywhere with one `docker run` command: see the [README](https://github.com/d-plenty/restock-server), which has the full guide.
+The same server runs anywhere with one `docker run` command: see the [README](https://github.com/plentysoftware/restock-server), which has the full guide.

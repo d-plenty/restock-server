@@ -3,7 +3,7 @@
 # Restock server: a small image (node:22-alpine) that runs as the "node" user (uid 1000), keeps
 # everything in /data, and works with a read-only root filesystem.
 #
-# Two things come from the Restock repo (https://github.com/d-plenty/Restock) at the same tag:
+# Two things come from the Restock repo (https://github.com/plentysoftware/Restock) at the same tag:
 # the web app (the Restock web build) and the Restock core (core/restock-core.mjs: the merge,
 # crypto and Home Assistant code the server runs for 0.9.4's server-first households).
 #   WEB=auto  (default) use public/app/ and core/ from the build context if both are there,
@@ -22,8 +22,8 @@ ARG WEB_BUILD_IMAGE=node:22.23-bookworm-slim
 # ---- 1. the web app and the core (built once, on the build machine's own platform: the same files for every platform) ----
 FROM --platform=$BUILDPLATFORM ${WEB_BUILD_IMAGE} AS web
 ARG WEB=auto
-ARG RESTOCK_REF=v0.21.1
-ARG RESTOCK_REPO=https://github.com/d-plenty/Restock
+ARG RESTOCK_REF=v1.0.0
+ARG RESTOCK_REPO=https://github.com/plentysoftware/Restock
 ARG RESTOCK_WEB_OUT=server/public/app
 WORKDIR /work
 COPY public/ ./context-public/
@@ -57,7 +57,7 @@ FROM ${NODE_IMAGE}
 LABEL org.opencontainers.image.title="Restock server" \
       org.opencontainers.image.description="Self-hosted server for a Restock household: sync at home and away, price history, Home Assistant and the web app" \
       org.opencontainers.image.licenses="GPL-3.0-only" \
-      org.opencontainers.image.source="https://github.com/d-plenty/restock-server"
+      org.opencontainers.image.source="https://github.com/plentysoftware/restock-server"
 ENV NODE_ENV=production PORT=8787 DATA_DIR=/data
 WORKDIR /app
 # No npm packages: the server only needs Node itself.

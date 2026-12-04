@@ -1,8 +1,8 @@
 # Restock server
 
-Your household's own server for [Restock](https://github.com/d-plenty/Restock), the local-first price tracker for Australian supermarkets, bottle shops and chemists. Run it at home on a NAS, a home server, an old laptop, a Raspberry Pi or inside Home Assistant. Your phones sync through it at home and away. It runs your shopping list with Home Assistant around the clock and keeps your household's history. Its web page looks after the phones, the data and the server's settings (and **Server admin** on an admin phone does the basics on the go). It can also keep each phone's backup, so a lost phone can be put back.
+Your household's own server for [Restock](https://github.com/plentysoftware/Restock), the local-first price tracker for Australian supermarkets, bottle shops and chemists. Run it at home on a NAS, a home server, an old laptop, a Raspberry Pi or inside Home Assistant. Your phones sync through it at home and away. It runs your shopping list with Home Assistant around the clock and keeps your household's history. Its web page looks after the phones, the data and the server's settings (and **Server admin** on an admin phone does the basics on the go). It can also keep each phone's backup, so a lost phone can be put back.
 
-**Works with Restock 0.20.0 to 0.21.1** on your phones (Android, iPhone and iPad).
+**Works with Restock 0.20.0 to 1.0.0** on your phones (Android, iPhone and iPad).
 
 > **Update every phone to Restock 0.20.0 or newer first.** From server 0.20.3, a phone on an older version is turned away with "Update Restock on this phone to 0.20.0 or newer to keep syncing" (it was 0.14.0). It keeps everything it has and works on its own until it's updated. The server's **Phones and admins** page lists any phone that needs updating.
 
@@ -80,7 +80,7 @@ The NAS's own address (the one you open its settings with) is the server's addre
 You need [Docker](https://docs.docker.com/get-docker/) (see [Which machine?](#which-machine) if you don't have it yet). Run this on the machine that'll be the server:
 
 ```sh
-docker run -d --name restock-server -p 8787:8787 -v restock-data:/data -e RESTOCK_PASSWORD=admin ghcr.io/d-plenty/restock-server:latest
+docker run -d --name restock-server -p 8787:8787 -v restock-data:/data -e RESTOCK_PASSWORD=admin ghcr.io/plentysoftware/restock-server:latest
 ```
 
 That's it. It keeps everything in a Docker volume called `restock-data`. `RESTOCK_PASSWORD` is only for the first login; it stops working once you've set a passphrase. If other people use your network, change `admin` to a password of your own before you run it.
@@ -90,7 +90,7 @@ While the password is still `admin` (or another one anyone could guess, like the
 To have it start again after a restart, and locked down a bit more, use this instead:
 
 ```sh
-docker run -d --name restock-server --restart unless-stopped --read-only --cap-drop ALL --security-opt no-new-privileges -p 8787:8787 -v restock-data:/data -e RESTOCK_PASSWORD=admin ghcr.io/d-plenty/restock-server:latest
+docker run -d --name restock-server --restart unless-stopped --read-only --cap-drop ALL --security-opt no-new-privileges -p 8787:8787 -v restock-data:/data -e RESTOCK_PASSWORD=admin ghcr.io/plentysoftware/restock-server:latest
 ```
 
 Check it's running with `docker logs restock-server`. You should see the address to open.
@@ -108,7 +108,7 @@ Use [`compose.yaml`](compose.yaml) from this repo. Change `RESTOCK_PASSWORD` in 
 
 If you run Home Assistant OS (or a Supervised install), the server can run inside Home Assistant as an app (apps were called add-ons before Home Assistant 2026.2). Your Home Assistant backups then include it.
 
-1. In Home Assistant, go to **Settings → Apps → App store**, open the **⋮** menu, choose **Repositories**, and add `https://github.com/d-plenty/restock-server`.
+1. In Home Assistant, go to **Settings → Apps → App store**, open the **⋮** menu, choose **Repositories**, and add `https://github.com/plentysoftware/restock-server`.
 2. Find **Restock server** in the App store and **Install** it.
 3. In its **Configuration** tab, set **password** to your own, then **Save** and **Start**.
 4. **Open web UI**, or go to `http://<your Home Assistant's address>:8787`, and carry on from [step 2](#2-log-in-and-set-up-the-server).
@@ -272,7 +272,7 @@ Over plain `http://` the server also serves the web page's own code, so someone 
 node scripts/restore.mjs restock-server-2026-11-10.rsb ./restored-data
 ```
 
-(In Docker: `docker run --rm -it -v "$PWD":/backup -v restock-data:/data ghcr.io/d-plenty/restock-server:latest node scripts/restore.mjs /backup/restock-server-2026-11-10.rsb /data` into an empty volume.) Then start the server with that folder. Phones carry on as before.
+(In Docker: `docker run --rm -it -v "$PWD":/backup -v restock-data:/data ghcr.io/plentysoftware/restock-server:latest node scripts/restore.mjs /backup/restock-server-2026-11-10.rsb /data` into an empty volume.) Then start the server with that folder. Phones carry on as before.
 
 ### Moving to a new server
 
@@ -325,7 +325,7 @@ Who can delete what: a phone only its own `archive/<phone>/` files, and a photo 
 ## Updating
 
 ```sh
-docker pull ghcr.io/d-plenty/restock-server:latest
+docker pull ghcr.io/plentysoftware/restock-server:latest
 docker rm -f restock-server
 ```
 
@@ -337,7 +337,7 @@ Then run the same `docker run` command as before. Your data stays in the volume.
 - **TrueNAS:** *Apps*, select it, then *Update* (or *Edit → Save* to pull again).
 - **Home Assistant app:** *Settings → Apps*, open **Restock server**, then *Update*.
 
-Each version is also tagged by number (for example `ghcr.io/d-plenty/restock-server:0.15.0`) if you'd rather choose when to update. It needs Node 22.13 or newer if you run it without Docker (it says so and stops otherwise).
+Each version is also tagged by number (for example `ghcr.io/plentysoftware/restock-server:0.15.0`) if you'd rather choose when to update. It needs Node 22.13 or newer if you run it without Docker (it says so and stops otherwise).
 
 ## A household made on phones
 
@@ -407,15 +407,15 @@ Writes are atomic: a crash leaves the old file or the new one, never half of eac
 
 ## Problems?
 
-- **The server won't start, or a phone can't sync with it:** open an issue here, in [restock-server's issues](https://github.com/d-plenty/restock-server/issues/new/choose). `docker logs restock-server` (or the Home Assistant app's **Log** tab) usually shows why.
-- **Something in the app on your phone:** open it in [Restock's issues](https://github.com/d-plenty/Restock/issues/new/choose).
-- **A security problem:** report it privately, from the **Security** tab of [Restock](https://github.com/d-plenty/Restock/security/advisories/new).
+- **The server won't start, or a phone can't sync with it:** open an issue here, in [restock-server's issues](https://github.com/plentysoftware/restock-server/issues/new/choose). `docker logs restock-server` (or the Home Assistant app's **Log** tab) usually shows why.
+- **Something in the app on your phone:** open it in [Restock's issues](https://github.com/plentysoftware/Restock/issues/new/choose).
+- **A security problem:** report it privately, from the **Security** tab of [Restock](https://github.com/plentysoftware/Restock/security/advisories/new).
 
 Leave out your passphrase, recovery key, backup files, export files, addresses and anything else personal. Crop screenshots if you need to.
 
 ## For developers
 
-The protocol is in the Restock repo: [docs/server-protocol.md](https://github.com/d-plenty/Restock/blob/main/docs/server-protocol.md) (the parts still served are "v3", Data and the `restock-export` format) and the design, [docs/server-v3-design.md](https://github.com/d-plenty/Restock/blob/main/docs/server-v3-design.md). A data folder that still holds a household from Restock 0.9.3 or older isn't served: the server answers every request with `old-household` (start a new household on an empty data folder; the phones bring their own copies). The account routes (the setup page's first sign-in, the passphrase) moved to `/api/v3/account/` in 0.15.1; only `GET /api/v2/health` is left of v2. v3, in short:
+The protocol is in the Restock repo: [docs/server-protocol.md](https://github.com/plentysoftware/Restock/blob/main/docs/server-protocol.md) (the parts still served are "v3", Data and the `restock-export` format) and the design, [docs/server-v3-design.md](https://github.com/plentysoftware/Restock/blob/main/docs/server-v3-design.md). A data folder that still holds a household from Restock 0.9.3 or older isn't served: the server answers every request with `old-household` (start a new household on an empty data folder; the phones bring their own copies). The account routes (the setup page's first sign-in, the passphrase) moved to `/api/v3/account/` in 0.15.1; only `GET /api/v2/health` is left of v2. v3, in short:
 
 | Method and path | Who |
 | --- | --- |
@@ -454,7 +454,7 @@ node test/e2e-server.mjs --ready      # ...with a passphrase set, a session and 
 
 Build the image yourself: `docker build -t restock-server .` fetches Restock at the tag in the [Dockerfile](Dockerfile) (`RESTOCK_REF`) and builds the web page and the core. To build without fetching, run `npm run build:server-web` and `npm run build:server-core` in a Restock checkout, copy its `server/public/app/` and `server/core/` here, and run `docker build --build-arg WEB=local -t restock-server .`. Without the web page, the server still syncs phones and shows a short "not built" page; without the core it can't keep a household.
 
-Releases: bump `version` in `package.json`, `restock/config.yaml` and `restock/Dockerfile`, and `RESTOCK_REF` in the Dockerfile, then publish a GitHub release tagged `v<version>`. [The image workflow](.github/workflows/image.yml) checks they agree, builds for amd64 and arm64 and pushes `ghcr.io/d-plenty/restock-server:<version>` and `:latest`.
+Releases: bump `version` in `package.json`, `restock/config.yaml` and `restock/Dockerfile`, and `RESTOCK_REF` in the Dockerfile, then publish a GitHub release tagged `v<version>`. [The image workflow](.github/workflows/image.yml) checks they agree, builds for amd64 and arm64 and pushes `ghcr.io/plentysoftware/restock-server:<version>` and `:latest`.
 
 ## Licence
 

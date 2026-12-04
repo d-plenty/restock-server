@@ -1,12 +1,12 @@
 {
   "name": "restock-server",
-  "version": "0.21.1",
+  "version": "1.0.0",
   "private": true,
   "description": "Restock server: an optional, self-hosted server for a Restock household. It keeps the household, merges what phones share, runs Home Assistant, shows your data and serves the web app (on iPhone too).",
   "license": "GPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/d-plenty/restock-server.git"
+    "url": "https://github.com/plentysoftware/restock-server.git"
   },
   "type": "module",
   "main": "src/server.mjs",

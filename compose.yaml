@@ -4,7 +4,7 @@
 # choose a passphrase and Set up this server.
 services:
   restock-server:
-    image: ghcr.io/d-plenty/restock-server:latest
+    image: ghcr.io/plentysoftware/restock-server:latest
     # build: .        # to build it yourself instead (see the README)
     container_name: restock-server
     restart: unless-stopped

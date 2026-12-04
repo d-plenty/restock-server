@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for the report. Please leave out your passphrase, recovery key, backup and export files, addresses and anything else personal.
-        A problem with the Restock app on a phone? Please [report it in Restock's issues](https://github.com/d-plenty/Restock/issues/new/choose) instead.
+        A problem with the Restock app on a phone? Please [report it in Restock's issues](https://github.com/plentysoftware/Restock/issues/new/choose) instead.
   - type: textarea
     id: what
     attributes:

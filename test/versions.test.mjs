@@ -10,7 +10,7 @@ const version = JSON.parse(read('package.json')).version;
 
 test('the Home Assistant app, the Dockerfile and package.json name the same version', () => {
   assert.match(read('restock/config.yaml'), new RegExp(`^version: "${version.replaceAll('.', '\\.')}"$`, 'm'));
-  assert.match(read('restock/Dockerfile'), new RegExp(`^FROM ghcr\\.io/d-plenty/restock-server:${version.replaceAll('.', '\\.')}$`, 'm'));
+  assert.match(read('restock/Dockerfile'), new RegExp(`^FROM ghcr\\.io/plentysoftware/restock-server:${version.replaceAll('.', '\\.')}$`, 'm'));
   assert.match(read('Dockerfile'), new RegExp(`^ARG RESTOCK_REF=v${version.replaceAll('.', '\\.')}$`, 'm'));
   assert.equal(JSON.parse(read('package-lock.json')).version, version);
 });

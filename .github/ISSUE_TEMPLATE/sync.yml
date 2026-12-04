@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for the report. Please leave out QR codes, your passphrase, recovery key, backup files, addresses and anything else personal.
-        Phones syncing straight to each other on Wi-Fi, with no server? Please use Restock's [Local sync problem](https://github.com/d-plenty/Restock/issues/new?template=sync.yml) form instead.
+        Phones syncing straight to each other on Wi-Fi, with no server? Please use Restock's [Local sync problem](https://github.com/plentysoftware/Restock/issues/new?template=sync.yml) form instead.
   - type: dropdown
     id: kind
     attributes:
